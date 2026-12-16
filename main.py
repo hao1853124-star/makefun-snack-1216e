@@ -33,7 +33,29 @@ def audit(line: str) -> list[str]:
             problems.append(f"stock phrasing banned: {stock}")
     if line.count("Ingredients:") != 1:
         problems.append("name the ingredients once, plainly")
+    problems.extend(affogato_polish(line))
     return problems
+
+
+def affogato_polish(line: str) -> list[str]:
+    """Second pass: a half-awake cook must see three ingredients, then steps."""
+    notes = []
+    words = line.split()
+    if not 40 <= len(words) <= 62:
+        notes.append("recipe length: complete, but no midnight essay")
+    if line.count("Ingredients:") != 1:
+        notes.append("the ingredient list is introduced exactly once")
+    if line.index("vanilla ice cream") > line.index("crushed pretzels"):
+        notes.append("ice cream first, pretzel rubble last, as served")
+    if "  " in line:
+        notes.append("single spaces on the recipe card")
+    if not line.endswith("one mug to wash."):
+        notes.append("finish with the cleanup promise: one mug")
+    if "eat at once" not in line:
+        notes.append("say to eat at once, before the crunch softens")
+    if line.count("mug") != 2:
+        notes.append("the mug appears twice: serving vessel and washing-up")
+    return notes
 
 
 def main() -> int:
