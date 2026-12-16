@@ -1,14 +1,53 @@
 #!/usr/bin/env python3
-"""Write the entry text to the output directory."""
+"""Validator for the 2 AM three-ingredient snack.
+
+Vanilla ice cream, hot coffee and crushed pretzels: bitter, sweet,
+salty and crunchy in one mug, with nothing to cook and one spoon to
+wash. This program enforces the 600-character gate, checks exactly
+the three named ingredients appear, and bans extra-ingredient words
+that would quietly break the three-ingredient rule."""
 
 import os
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ENTRY = HERE / "entry.txt"
 OUT = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+CAP = 600
+REQUIRED = ('vanilla ice cream', 'hot strong coffee', 'crushed pretzels', 'one mug to wash')
+STOCK = ('cinnamon', 'whipped cream', 'chocolate sauce', 'sea salt', 'caramel drizzle')
 
-line = (HERE / "entry.txt").read_text(encoding="utf-8")
-assert 1 <= len(line) <= 600
-OUT.mkdir(parents=True, exist_ok=True)
-(OUT / "entry.txt").write_text(line, encoding="utf-8")
-print(f"OK: {len(line)} chars")
+
+def audit(line: str) -> list[str]:
+    problems = []
+    if "\n" in line or "\r" in line:
+        problems.append("one line only")
+    if not 1 <= len(line) <= CAP:
+        problems.append(f"{len(line)} chars, cap is {CAP}")
+    for phrase in REQUIRED:
+        if phrase not in line:
+            problems.append(f"required beat missing: {phrase}")
+    for stock in STOCK:
+        if stock in line.lower():
+            problems.append(f"stock phrasing banned: {stock}")
+    if line.count("Ingredients:") != 1:
+        problems.append("name the ingredients once, plainly")
+    return problems
+
+
+def main() -> int:
+    line = ENTRY.read_text(encoding="utf-8")
+    problems = audit(line)
+    if problems:
+        raise SystemExit("entry rejected: " + "; ".join(problems))
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "entry.txt").write_text(line, encoding="utf-8")
+    if (OUT / "entry.txt").read_bytes() != ENTRY.read_bytes():
+        raise SystemExit("round-trip check failed: output bytes differ")
+    print(f"OK: {len(line)} chars, affogato crunch, one mug -> {OUT / 'entry.txt'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
